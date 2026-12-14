@@ -70,9 +70,7 @@ addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
 
         addSpace(12);
 
-        addButton("✂  Video Editor", () -> showMessage(
-            "Your video editor is coming next."
-        ));
+        addButton("✂  Video Editor", () -> openEditor());
 
         addButton("◉  AI Captions", () -> showMessage(
             "Automatic captions are planned for a future update."
@@ -186,5 +184,10 @@ addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
     void showMessage(String message) {
         Toast.makeText(this, message,
             Toast.LENGTH_LONG).show();
+    }
+
+    void openEditor() {
+        Intent intent = new Intent(this, EditorActivity.class);
+        startActivity(intent);
     }
 }
