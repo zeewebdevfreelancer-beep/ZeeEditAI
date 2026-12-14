@@ -1,4 +1,4 @@
-package com.zeeedit.ai;
++Wpackage com.zeeedit.ai;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -33,8 +33,21 @@ public class MainActivity extends Activity {
         scroll.addView(main);
         setContentView(scroll);
 
-        addText("ZeeEdit AI", 32, purple, true);
-        addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
+ImageView logo = new ImageView(this);
+logo.setImageResource(R.drawable.zeeedit_logo);
+logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+logo.setAdjustViewBounds(true);
+
+LinearLayout.LayoutParams logoParams =
+    new LinearLayout.LayoutParams(220, 180);
+
+logoParams.gravity = Gravity.CENTER_HORIZONTAL;
+logoParams.bottomMargin = 16;
+
+main.addView(logo, logoParams);
+
+addText("ZeeEdit AI", 32, purple, true);Ó
+       addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
 
         addSpace(28);
 
