@@ -1,4 +1,4 @@
-+Wpackage com.zeeedit.ai;
+package com.zeeedit.ai;
 
 import android.app.Activity;
 import android.os.Bundle;
@@ -46,8 +46,8 @@ logoParams.bottomMargin = 16;
 
 main.addView(logo, logoParams);
 
-addText("ZeeEdit AI", 32, purple, true);Ó
-       addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
+addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
+
 
         addSpace(28);
 
