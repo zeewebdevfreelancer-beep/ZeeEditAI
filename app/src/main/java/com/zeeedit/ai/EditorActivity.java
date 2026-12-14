@@ -2,6 +2,13 @@ package com.zeeedit.ai;
 
 import android.app.Activity;
 import android.os.Bundle;
+import android.os.Build;
+import android.os.Environment;
+import android.media.MediaCodec;
+import java.nio.ByteBuffer;
+import java.io.InputStream;
+import java.io.OutputStream;
+
 import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -136,6 +143,21 @@ public class EditorActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar bar) {}
             });
 
+        Button trimButton = new Button(this);
+        trimButton.setText("✂ Trim & Save Video");
+        trimButton.setOnClickListener(v -> {
+            if (videoUri == null) {
+                Toast.makeText(this, "Select a video first",
+                    Toast.LENGTH_SHORT).show();
+            } else if (trimEndMs <= trimStartMs) {
+                Toast.makeText(this, "Choose a valid trim range",
+                    Toast.LENGTH_SHORT).show();
+            } else {
+                trimAndSave(videoUri);
+            }
+        });
+        layout.addView(trimButton);
+
         TextView timeline = new TextView(this);
         timeline.setText("TIMELINE\n\n＋ Add video clip");
         timeline.setTextColor(Color.WHITE);
@@ -156,5 +178,127 @@ public class EditorActivity extends Activity {
 
         setContentView(layout);
     }
-}
 
+    void trimAndSave(Uri sourceUri) {
+    new Thread(() -> {
+        MediaExtractor extractor = new MediaExtractor();
+        MediaMuxer muxer = null;
+        boolean muxerStarted = false;
+        String message;
+
+        try {
+            extractor.setDataSource(this, sourceUri, null);
+
+            int trackCount = extractor.getTrackCount();
+            int[] trackMap = new int[trackCount];
+            java.util.Arrays.fill(trackMap, -1);
+
+            File folder = getExternalFilesDir(
+                Environment.DIRECTORY_MOVIES);
+            if (folder == null) {
+                throw new IOException("Storage unavailable");
+            }
+
+            final File output = new File(folder,
+                "ZeeEdit_Trimmed_" + System.currentTimeMillis()
+                + ".mp4");
+            final String outputPath = output.getAbsolutePath();
+
+            muxer = new MediaMuxer(outputPath,
+                MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+
+            int bufferSize = 2 * 1024 * 1024;
+            int addedTracks = 0;
+
+            for (int i = 0; i < trackCount; i++) {
+                MediaFormat format = extractor.getTrackFormat(i);
+                String mime = format.getString(MediaFormat.KEY_MIME);
+
+                if (mime != null &&
+                    (mime.startsWith("video/") ||
+                     mime.startsWith("audio/"))) {
+                    trackMap[i] = muxer.addTrack(format);
+                    addedTracks++;
+                    extractor.selectTrack(i);
+
+                    if (format.containsKey(
+                        MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                        bufferSize = Math.max(bufferSize,
+                            format.getInteger(
+                                MediaFormat.KEY_MAX_INPUT_SIZE));
+                    }
+                }
+            }
+
+            if (addedTracks == 0) {
+                throw new IOException("No supported audio or video tracks");
+            }
+
+            long startUs = trimStartMs * 1000L;
+            long endUs = trimEndMs * 1000L;
+
+            extractor.seekTo(startUs,
+                MediaExtractor.SEEK_TO_NEXT_SYNC);
+
+            muxer.start();
+            muxerStarted = true;
+
+            ByteBuffer buffer = ByteBuffer.allocateDirect(bufferSize);
+            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+            boolean wroteSamples = false;
+
+            while (true) {
+                int track = extractor.getSampleTrackIndex();
+                if (track < 0) break;
+
+                long sampleTime = extractor.getSampleTime();
+                if (sampleTime < 0 || sampleTime >= endUs) break;
+
+                if (sampleTime >= startUs && trackMap[track] >= 0) {
+                    buffer.clear();
+                    int size = extractor.readSampleData(buffer, 0);
+
+                    if (size < 0) break;
+
+                    info.set(0, size, sampleTime - startUs,
+                        extractor.getSampleFlags());
+
+                    muxer.writeSampleData(trackMap[track], buffer, info);
+                    wroteSamples = true;
+                }
+
+                extractor.advance();
+            }
+
+            if (!wroteSamples) {
+                throw new IOException("No samples found in selected range");
+            }
+
+            muxer.stop();
+            muxerStarted = false;
+            muxer.release();
+            muxer = null;
+
+            message = "Trimmed video saved: " + outputPath;
+
+        } catch (Exception e) {
+            message = "Trimming failed: " + e.getMessage();
+
+        } finally {
+            try {
+                if (muxer != null) {
+                    if (muxerStarted) muxer.stop();
+                    muxer.release();
+                }
+            } catch (Exception ignored) {}
+
+            extractor.release();
+        }
+
+        final String resultMessage = message;
+        runOnUiThread(() ->
+            Toast.makeText(this, resultMessage,
+                Toast.LENGTH_LONG).show());
+    }).start();
+}
+}
