@@ -164,8 +164,12 @@ addText("EDIT SMARTER. CREATE BETTER.", 12, white, true);
         if (requestCode == 100 && resultCode == RESULT_OK
             && data != null) {
 
-            showMessage("Video selected successfully! " +
-                "The editing timeline is our next feature.");
+            android.net.Uri videoUri = data.getData();
+
+            Intent editorIntent = new Intent(this, EditorActivity.class);
+            editorIntent.setData(videoUri);
+            editorIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(editorIntent);
         }
     }
 
