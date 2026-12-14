@@ -10,10 +10,23 @@ import android.widget.Button;
 import android.widget.VideoView;
 import android.widget.MediaController;
 import android.net.Uri;
+import android.widget.SeekBar;
+import android.widget.Toast;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
+import android.media.MediaMuxer;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import java.io.File;
+import java.io.IOException;
+
 
 public class EditorActivity extends Activity {
 
     VideoView videoView;
+    int trimStartMs = 0;
+    int trimEndMs = 0;
+    int videoDurationMs = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +70,71 @@ public class EditorActivity extends Activity {
             message.setGravity(Gravity.CENTER);
             layout.addView(message);
         }
+
+        TextView trimLabel = new TextView(this);
+        trimLabel.setText("TRIM VIDEO");
+        trimLabel.setTextColor(Color.rgb(180, 140, 255));
+        trimLabel.setTextSize(20);
+        trimLabel.setGravity(Gravity.CENTER);
+        layout.addView(trimLabel);
+
+        TextView startLabel = new TextView(this);
+        startLabel.setText("Start: 0 seconds");
+        startLabel.setTextColor(Color.WHITE);
+        layout.addView(startLabel);
+
+        SeekBar startSeek = new SeekBar(this);
+        layout.addView(startSeek);
+
+        TextView endLabel = new TextView(this);
+        endLabel.setText("End: select a video");
+        endLabel.setTextColor(Color.WHITE);
+        layout.addView(endLabel);
+
+        SeekBar endSeek = new SeekBar(this);
+        layout.addView(endSeek);
+
+        videoView.setOnPreparedListener(mp -> {
+            videoDurationMs = mp.getDuration();
+            int durationSeconds = videoDurationMs / 1000;
+
+            startSeek.setMax(durationSeconds);
+            endSeek.setMax(durationSeconds);
+            endSeek.setProgress(durationSeconds);
+            trimEndMs = videoDurationMs;
+
+            startLabel.setText("Start: 0 seconds");
+            endLabel.setText("End: " + durationSeconds + " seconds");
+            videoView.start();
+        });
+
+        startSeek.setOnSeekBarChangeListener(
+            new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(
+                    SeekBar bar, int progress, boolean user) {
+                    if (progress > endSeek.getProgress()) {
+                        endSeek.setProgress(progress);
+                    }
+                    trimStartMs = progress * 1000;
+                    startLabel.setText("Start: " + progress + " seconds");
+                }
+                public void onStartTrackingTouch(SeekBar bar) {}
+                public void onStopTrackingTouch(SeekBar bar) {}
+            });
+
+        endSeek.setOnSeekBarChangeListener(
+            new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(
+                    SeekBar bar, int progress, boolean user) {
+                    if (progress < startSeek.getProgress()) {
+                        startSeek.setProgress(progress);
+                    }
+                    trimEndMs = progress * 1000;
+                    endLabel.setText("End: " + progress + " seconds");
+                }
+                public void onStartTrackingTouch(SeekBar bar) {}
+                public void onStopTrackingTouch(SeekBar bar) {}
+            });
 
         TextView timeline = new TextView(this);
         timeline.setText("TIMELINE\n\n＋ Add video clip");
