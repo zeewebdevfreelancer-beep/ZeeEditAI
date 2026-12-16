@@ -34,6 +34,10 @@ public class EditorActivity extends Activity {
     int trimStartMs = 0;
     int trimEndMs = 0;
     int videoDurationMs = 0;
+    SeekBar timelineSeek;
+    TextView timelinePositionLabel;
+    android.os.Handler timelineHandler;
+    Runnable timelineUpdater;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -158,18 +162,57 @@ public class EditorActivity extends Activity {
         });
         layout.addView(trimButton);
 
-        TextView timeline = new TextView(this);
-        timeline.setText("TIMELINE\n\n＋ Add video clip");
-        timeline.setTextColor(Color.WHITE);
-        timeline.setTextSize(17);
-        timeline.setGravity(Gravity.CENTER);
-        timeline.setBackgroundColor(Color.rgb(30, 30, 45));
+        TextView timelineTitle = new TextView(this);
+        timelineTitle.setText("VIDEO TIMELINE");
+        timelineTitle.setTextColor(Color.rgb(180, 140, 255));
+        timelineTitle.setTextSize(20);
+        timelineTitle.setGravity(Gravity.CENTER);
+        layout.addView(timelineTitle);
 
-        LinearLayout.LayoutParams timelineParams =
+        TextView clipBlock = new TextView(this);
+        clipBlock.setText("▶  VIDEO CLIP  |  Main Track");
+        clipBlock.setTextColor(Color.WHITE);
+        clipBlock.setTextSize(15);
+        clipBlock.setGravity(Gravity.CENTER);
+        clipBlock.setBackgroundColor(Color.rgb(85, 55, 145));
+
+        LinearLayout.LayoutParams clipParams =
                 new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, 130);
-        timelineParams.topMargin = 20;
-        layout.addView(timeline, timelineParams);
+                        LinearLayout.LayoutParams.MATCH_PARENT, 65);
+        clipParams.topMargin = 12;
+        layout.addView(clipBlock, clipParams);
+
+        timelinePositionLabel = new TextView(this);
+        timelinePositionLabel.setText("Playback position: 0 seconds");
+        positionLabel.setTextColor(Color.WHITE);
+        layout.addView(timelinePositionLabel);
+
+        timelineSeek = new SeekBar(this);
+        timelineSeek.setMax(100);
+        layout.addView(timelineSeek);
+
+        timelineSeek.setOnSeekBarChangeListener(
+            new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(
+                    SeekBar bar, int progress, boolean user) {
+                    if (user && videoDurationMs > 0) {
+                        int position = progress * videoDurationMs / 100;
+                        timelinePositionLabel.setText(
+                            "Playback position: " +
+                            (position / 1000) + " seconds");
+                    }
+                }
+
+                public void onStartTrackingTouch(SeekBar bar) {}
+
+                public void onStopTrackingTouch(SeekBar bar) {
+                    if (videoDurationMs > 0) {
+                        int position =
+                            bar.getProgress() * videoDurationMs / 100;
+                        videoView.seekTo(position);
+                    }
+                }
+            });
 
         Button back = new Button(this);
         back.setText("Back to Home");
@@ -177,7 +220,43 @@ public class EditorActivity extends Activity {
         layout.addView(back);
 
         setContentView(layout);
+
+        timelineHandler =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+
+        timelineUpdater = new Runnable() {
+            @Override
+            public void run() {
+                if (videoView != null && videoDurationMs > 0
+                    && timelineSeek != null) {
+
+                    int currentPosition = videoView.getCurrentPosition();
+                    int progress =
+                        currentPosition * 100 / videoDurationMs;
+
+                    timelineSeek.setProgress(progress);
+
+                    timelinePositionLabel.setText(
+                        "Playback position: " +
+                        (currentPosition / 1000) + " seconds");
+                }
+
+                timelineHandler.postDelayed(this, 300);
+            }
+        };
+
+        timelineHandler.post(timelineUpdater);
     }
+
+
+    @Override
+    protected void onDestroy() {
+        if (timelineHandler != null && timelineUpdater != null) {
+            timelineHandler.removeCallbacks(timelineUpdater);
+        }
+        super.onDestroy();
+    }
+
 
     void trimAndSave(Uri sourceUri) {
     new Thread(() -> {
