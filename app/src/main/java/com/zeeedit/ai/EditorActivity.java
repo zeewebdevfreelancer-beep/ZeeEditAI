@@ -213,6 +213,29 @@ public class EditorActivity extends Activity {
                 }
             });
 
+
+        Button splitButton = new Button(this);
+splitButton.setText("✂ Split Clip");
+splitButton.setOnClickListener(v -> {
+    if (videoDurationMs <= 0) {
+        Toast.makeText(this, "Select a video first",
+                Toast.LENGTH_SHORT).show();
+        return;
+    }
+
+    int splitPosition = videoView.getCurrentPosition();
+
+    if (splitPosition <= 0 || splitPosition >= videoDurationMs) {
+        Toast.makeText(this, "Move to a position inside the video",
+                Toast.LENGTH_SHORT).show();
+        return;
+    }
+
+    Toast.makeText(this,
+            "Split point selected: " + (splitPosition / 1000) + " seconds",
+            Toast.LENGTH_LONG).show();
+});
+        layout.addView(splitButton);
         Button back = new Button(this);
         back.setText("Back to Home");
         back.setOnClickListener(v -> finish());
