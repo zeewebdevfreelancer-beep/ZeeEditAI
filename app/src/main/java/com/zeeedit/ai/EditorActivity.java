@@ -184,8 +184,7 @@ public class EditorActivity extends Activity {
 
         timelinePositionLabel = new TextView(this);
         timelinePositionLabel.setText("Playback position: 0 seconds");
-        positionLabel.setTextColor(Color.WHITE);
-        layout.addView(timelinePositionLabel);
+        timelinePositionLabel.setTextColor(Color.WHITE);        layout.addView(timelinePositionLabel);
 
         timelineSeek = new SeekBar(this);
         timelineSeek.setMax(100);
